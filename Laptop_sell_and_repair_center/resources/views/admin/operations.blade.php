@@ -1,0 +1,18 @@
+@extends('layouts.app')
+@section('title', ucfirst($type))
+@section('content')
+<section class="admin-page"><div class="container">
+    <div class="admin-heading"><div><div class="eyebrow"><a href="{{ route('admin.index') }}">Admin</a> / Operations</div><h1>{{ $type === 'orders' ? 'Order desk.' : 'Repair desk.' }}</h1><p>Review and update every {{ $type === 'orders' ? 'customer order' : 'repair booking' }}.</p></div></div>
+    <nav class="admin-nav"><a href="{{ route('admin.index') }}">Overview</a><a class="{{ $type === 'orders' ? 'admin-nav-active' : '' }}" href="{{ route('admin.orders') }}">Orders</a><a class="{{ $type === 'repairs' ? 'admin-nav-active' : '' }}" href="{{ route('admin.repairs') }}">Repair bookings</a><a href="{{ route('admin.customers') }}">Customers</a></nav>
+    <section class="admin-panel"><div class="admin-table-wrap"><table class="admin-table resource-table">
+        @if ($type === 'orders')
+        <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        @forelse ($rows as $order)<tr><td>{{ $order->number }}<small>{{ $order->created_at->format('M j, Y') }}</small></td><td>{{ $order->user->name }}<small>{{ $order->user->email }}</small></td><td>{{ $order->items->sum('quantity') }} item(s)</td><td>₹{{ number_format($order->total) }}</td><td><form class="inline-status" method="post" action="{{ route('admin.orders.update', $order) }}">@csrf @method('PUT')<select name="status">@foreach (['placed','processing','shipped','delivered','cancelled'] as $status)<option value="{{ $status }}" @selected($order->status === $status)>{{ ucfirst($status) }}</option>@endforeach</select><button title="Save order status"><i class="bi bi-check2"></i></button></form></td><td><form method="post" action="{{ route('admin.orders.destroy', $order) }}" onsubmit="return confirm('Delete this order?')">@csrf @method('DELETE')<button class="text-button remove-link">Delete</button></form></td></tr>@empty<tr><td colspan="6" class="empty-table">No orders yet.</td></tr>@endforelse
+        @else
+        <thead><tr><th>Reference</th><th>Customer</th><th>Device / service</th><th>Booked date</th><th>Status & note</th><th>Action</th></tr></thead><tbody>
+        @forelse ($rows as $booking)<tr><td>{{ $booking->reference }}<small>{{ $booking->created_at->format('M j, Y') }}</small></td><td>{{ $booking->customer_name }}<small>{{ $booking->email }} · {{ $booking->phone }}</small></td><td>{{ $booking->laptop_brand }} {{ $booking->laptop_model }}<small>{{ $booking->service->name }}</small></td><td>{{ $booking->booking_date->format('M j, Y') }}</td><td><form class="repair-status-form" method="post" action="{{ route('admin.repairs.update', $booking) }}">@csrf @method('PUT')<select name="status">@foreach (['pending','received','diagnosing','repairing','completed','delivered'] as $status)<option value="{{ $status }}" @selected($booking->status === $status)>{{ ucfirst($status) }}</option>@endforeach</select><input name="admin_note" value="{{ $booking->admin_note }}" placeholder="Customer update"><button class="button button-small" type="submit">Save</button></form></td><td><form method="post" action="{{ route('admin.repairs.destroy', $booking) }}" onsubmit="return confirm('Delete this booking?')">@csrf @method('DELETE')<button class="text-button remove-link">Delete</button></form></td></tr>@empty<tr><td colspan="6" class="empty-table">No repair bookings yet.</td></tr>@endforelse
+        @endif
+        </tbody>
+    </table></div><div class="pagination-wrap">{{ $rows->links() }}</div></section>
+</div></section>
+@endsection
